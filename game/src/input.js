@@ -1,0 +1,12 @@
+import {hit,hotspots} from './hotspots.js';
+import {walk} from './character.js';
+import {activate,useOil} from './puzzles.js';
+import {next,say} from './dialogue.js';
+import {inventoryClick} from './inventory.js';
+export function bindInput(canvas,s,audio,restart){function begin(){s.mode='play';say(s,'THE SAILOR','Take my stopped pocket watch, Wren. Only your master’s Brass Key can wake the Heart Clock.','Aldous said to wind the Heart before midnight. Then perhaps you can mend this old watch.');}
+function act(id){if(useOil(s,id,audio))return;activate(s,id,audio);}
+function point(e){const r=canvas.getBoundingClientRect();return {x:(e.clientX-r.left)*1200/r.width,y:(e.clientY-r.top)*800/r.height};}
+canvas.addEventListener('pointermove',e=>{const {x,y}=point(e),h=hit(s,x,y);s.hover=h?.id||null;canvas.style.cursor=h?(h.verb==='eye'?'help':'pointer'):y>=610?'pointer':'crosshair';});
+canvas.addEventListener('pointerdown',e=>{canvas.focus();audio.init();s.clicks++;const {x,y}=point(e);if(x>1030&&y<38){s.muted=!s.muted;audio.mute(s.muted);return;}if(s.mode==='title'){begin();return;}if(s.mode==='win'){if(y>475&&y<515&&x>300&&x<540)restart();else if(y>=610)next(s);return;}if(s.help){s.help=false;return;}if(s.mode==='pause'){s.mode='play';return;}if(y>=722&&x>=137&&x<765){inventoryClick(s,Math.floor((x-137)/157),audio);return;}if(y>=610&&y<712){next(s);return;}if(y>712)return;walk(s,x,y);const h=hit(s,x,y);if(h)act(h.id);});
+window.addEventListener('keydown',e=>{if(['Tab','Enter',' ','Escape'].includes(e.key))e.preventDefault();audio.init();const k=e.key.toLowerCase();if(k==='m'){s.muted=!s.muted;audio.mute(s.muted);return;}if(k==='f'){if(document.fullscreenElement)document.exitFullscreen();else canvas.requestFullscreen?.();return;}if(k==='r'&&(s.mode==='win'||s.mode==='pause')){restart();return;}if(k==='escape'){if(s.help)s.help=false;else if(s.mode==='play')s.mode='pause';else if(s.mode==='pause')s.mode='play';return;}if(k==='h'){s.help=!s.help;return;}if(s.mode==='title'&&(k==='enter'||k===' ')){begin();return;}if(s.mode!=='play'||s.help)return;const hs=hotspots(s);if(k==='tab'){s.focus=(s.focus+(e.shiftKey?-1:1)+hs.length+s.inventory.length)%(hs.length+s.inventory.length);s.hover=hs[s.focus]?.id||null;return;}if(k==='enter'){s.clicks++;if(s.focus>=hs.length)inventoryClick(s,s.focus-hs.length,audio);else if(s.hover)act(s.hover);else next(s);}if(k===' ')next(s);});
+return {begin};}
